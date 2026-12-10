@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="%%LANG%%">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0c0c0e">
+<title>NearDrop</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0c0e;
+    --card: #16161a;
+    --card-2: #1e1e23;
+    --line: rgba(255,255,255,.08);
+    --text: #f4f4f5;
+    --muted: #9b9ba4;
+    --ok: #3ddc97;
+    --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+    min-height: 100vh;
+    padding: calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .mark {
+    width: 36px; height: 36px; border-radius: 10px; background: #f4f4f5; color: #0c0c0e;
+    display: grid; place-items: center; font-weight: 700;
+  }
+  h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .langs a { color: var(--muted); text-decoration: none; font-size: 13px; margin-left: 8px; }
+  .langs a.on { color: var(--text); }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 16px; margin-bottom: 12px;
+  }
+  .seg { display: flex; background: #101013; border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+  .seg button {
+    flex: 1; border: 0; background: transparent; color: var(--muted); border-radius: 10px;
+    padding: 10px 8px; font: inherit; font-size: 15px;
+  }
+  .seg button.on { background: #f4f4f5; color: #0c0c0e; }
+  button.primary, a.primary {
+    display: block; width: 100%; text-align: center; background: #f4f4f5; color: #0c0c0e;
+    border: 0; border-radius: 12px; padding: 14px 16px; font: inherit; font-weight: 600;
+    text-decoration: none; margin-top: 8px;
+  }
+  button.ghost {
+    width: 100%; background: transparent; color: var(--text); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px; font: inherit; margin-top: 8px;
+  }
+  input[type=text] {
+    width: 100%; background: #101013; color: var(--text); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px; font: inherit; font-size: 18px; letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .err { color: var(--danger); font-size: 14px; min-height: 1.2em; margin-top: 8px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 0; }
+  .name { word-break: break-all; }
+  .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .bar { height: 6px; background: #2a2a30; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar > span { display: block; height: 100%; width: 0; background: #f4f4f5; border-radius: 99px; }
+  .drop {
+    border: 1px dashed rgba(255,255,255,.18); border-radius: 16px; padding: 22px 12px; text-align: center;
+    color: var(--muted);
+  }
+  .file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--ok); display: inline-block; margin-right: 6px; }
+  ol { margin: 8px 0 0; padding-left: 18px; }
+  li { margin: 0 0 10px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+  .kv { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark">N</div>
+    <div>
+      <h1>NearDrop</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+  </div>
+  <div class="langs" id="langs"></div>
+</header>
+<main id="app"></main>
+<script>
+const BOOT = /*BOOT*/;
+const t = BOOT.t || {};
+const app = document.getElementById("app");
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function bytes(n) {
+  n = Number(n) || 0;
+  const u = BOOT.lang === "en" ? ["B","KB","MB","GB"] : ["Б","КБ","МБ","ГБ"];
+  if (n < 1024) return n + " " + u[0];
+  let v = n, i = 0;
+  while (v >= 1024 && i < 3) { v /= 1024; i++; }
+  let s = v >= 10 ? v.toFixed(0) : v.toFixed(1);
+  if (BOOT.lang !== "en") s = s.replace(".", ",");
+  return s + " " + u[i];
+}
+function copyText(text) {
+  const done = () => {};
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else fallback();
+  function fallback() {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+  }
+}
+function langs() {
+  const box = document.getElementById("langs");
+  for (const code of ["ru", "en"]) {
+    const a = el("a", code === BOOT.lang ? "on" : "", code.toUpperCase());
+    a.href = "/?lang=" + code;
+    box.appendChild(a);
+  }
+}
+function headerSub() {
+  const sub = document.getElementById("sub");
+  sub.textContent = "";
+  if (BOOT.mode !== "pair") {
+    sub.appendChild(el("span", "dot"));
+  }
+  sub.appendChild(document.createTextNode(BOOT.name || "NearDrop"));
+}
+
+function renderPair() {
+  headerSub();
+  const card = el("div", "card");
+  card.appendChild(el("h2", null, t.pairTitle));
+  card.appendChild(el("p", "hint", t.pairBody));
+  const input = document.createElement("input");
+  input.type = "text";
+  input.autocomplete = "off";
+  input.autocapitalize = "characters";
+  input.placeholder = t.codePh || "XXXX-XXXX";
+  input.maxLength = 12;
+  card.appendChild(input);
+  const err = el("div", "err");
+  const btn = el("button", "primary", t.pairButton);
+  btn.addEventListener("click", async () => {
+    err.textContent = "";
+    btn.disabled = true;
+    try {
+      const r = await fetch("/api/pair", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: input.value.trim() })
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok) { location.href = "/"; return; }
+      err.textContent = ({
+        bad_code: t.badCode, rate_limited: t.rate, expired: t.expired, used: t.used
+      })[data.error] || t.badCode;
+    } catch (e) {
+      err.textContent = t.failed;
+    }
+    btn.disabled = false;
+  });
+  card.appendChild(btn);
+  card.appendChild(err);
+  card.appendChild(el("p", "hint", t.wifi));
+  app.appendChild(card);
+}
+
+function fileRow(file, href) {
+  const wrap = el("div");
+  wrap.dataset.id = file.id;
+  const row = el("div", "row");
+  row.appendChild(el("div", "name", file.name));
+  row.appendChild(el("div", "meta", bytes(file.bytes)));
+  wrap.appendChild(row);
+  const bar = el("div", "bar");
+  const fill = document.createElement("span");
+  const sent = Math.min(file.sent || 0, file.bytes || 0);
+  fill.style.width = file.bytes ? (100 * sent / file.bytes) + "%" : "0%";
+  bar.appendChild(fill);
+  wrap.appendChild(bar);
+  if (href) {
+    const a = el("a", "primary", t.download);
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    wrap.appendChild(a);
+  }
+  return wrap;
+}
+
+function renderSession(session) {
+  headerSub();
+  const card = el("div", "card");
+  card.appendChild(el("p", "hint", t.receiveHint));
+  const list = el("div");
+  list.id = "files";
+  (session.files || []).forEach((f) => {
+    const href = "/s/" + encodeURIComponent(session.id) + "/files/" + encodeURIComponent(f.id) + "?k=" + encodeURIComponent(session.key);
+    list.appendChild(fileRow(f, href));
+  });
+  card.appendChild(list);
+  if ((session.files || []).length > 1) {
+    const all = el("a", "primary", t.downloadAll);
+    all.href = "/s/" + encodeURIComponent(session.id) + "/zip?k=" + encodeURIComponent(session.key);
+    all.target = "_blank";
+    all.rel = "noopener";
+    card.appendChild(all);
+  }
+  card.appendChild(el("p", "hint", t.large));
+  card.appendChild(el("p", "hint", t.wifi));
+  app.appendChild(card);
+  pollSession(session);
+}
+
+async function pollSession(session) {
+  const tick = async () => {
+    try {
+      const r = await fetch("/s/" + encodeURIComponent(session.id) + "/progress?k=" + encodeURIComponent(session.key));
+      if (!r.ok) return;
+      const data = await r.json();
+      for (const f of data.files || []) {
+        const node = document.querySelector('[data-id="' + CSS.escape(f.id) + '"] .bar > span');
+        if (node && f.bytes) node.style.width = Math.min(100, 100 * f.sent / f.bytes) + "%";
+      }
+    } catch (e) {}
+  };
+  setInterval(tick, 700);
+}
+
+function renderApp() {
+  headerSub();
+  const seg = el("div", "seg");
+  const bSend = el("button", "on", t.send);
+  const bGet = el("button", "", t.receive);
+  seg.appendChild(bSend);
+  seg.appendChild(bGet);
+  app.appendChild(seg);
+  const sendPane = el("div");
+  const getPane = el("div");
+  getPane.hidden = true;
+  app.appendChild(sendPane);
+  app.appendChild(getPane);
+  bSend.addEventListener("click", () => { bSend.className = "on"; bGet.className = ""; sendPane.hidden = false; getPane.hidden = true; });
+  bGet.addEventListener("click", () => { bGet.className = "on"; bSend.className = ""; sendPane.hidden = true; getPane.hidden = false; refreshShares(); });
+
+  const card = el("div", "card");
+  const drop = el("div", "drop", t.pick);
+  const input = document.createElement("input");
+  input.type = "file";
+  input.multiple = true;
+  input.className = "file";
+  drop.addEventListener("click", () => input.click());
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); });
+  drop.addEventListener("drop", (e) => { e.preventDefault(); uploadList(e.dataTransfer.files); });
+  input.addEventListener("change", () => uploadList(input.files));
+  card.appendChild(drop);
+  card.appendChild(input);
+  const uploads = el("div");
+  uploads.id = "uploads";
+  card.appendChild(uploads);
+  card.appendChild(el("p", "hint", t.sendHint));
+  sendPane.appendChild(card);
+
+  const shareCard = el("div", "card");
+  shareCard.id = "shares";
+  getPane.appendChild(shareCard);
+  const help = el("div", "card");
+  help.appendChild(el("div", null, t.helpTitle));
+  help.appendChild(el("p", "hint", t.shortcut));
+  const baseRow = el("div", "kv", BOOT.base || "");
+  const tokRow = el("div", "kv", BOOT.token || "");
+  help.appendChild(baseRow);
+  const c1 = el("button", "ghost", t.copyAddress);
+  c1.addEventListener("click", () => copyText(BOOT.base || ""));
+  help.appendChild(c1);
+  help.appendChild(tokRow);
+  const c2 = el("button", "ghost", t.copyToken);
+  c2.addEventListener("click", () => copyText(BOOT.token || ""));
+  help.appendChild(c2);
+  const ol = document.createElement("ol");
+  (t.steps || []).forEach((s) => ol.appendChild(el("li", null, s)));
+  help.appendChild(ol);
+  app.appendChild(help);
+  paintShares(BOOT.sessions || []);
+  setInterval(refreshShares, 1500);
+}
+
+function paintShares(sessions) {
+  const box = document.getElementById("shares");
+  if (!box) return;
+  box.textContent = "";
+  box.appendChild(el("p", "hint", t.receiveHint));
+  if (!sessions.length) {
+    box.appendChild(el("p", null, t.emptyReceive));
+    return;
+  }
+  sessions.forEach((session) => {
+    (session.files || []).forEach((f) => {
+      const href = "/s/" + encodeURIComponent(session.id) + "/files/" + encodeURIComponent(f.id) + "?k=" + encodeURIComponent(session.key);
+      box.appendChild(fileRow(f, href));
+    });
+    if ((session.files || []).length > 1) {
+      const all = el("a", "primary", t.downloadAll);
+      all.href = "/s/" + encodeURIComponent(session.id) + "/zip?k=" + encodeURIComponent(session.key);
+      all.target = "_blank";
+      box.appendChild(all);
+    }
+  });
+  box.appendChild(el("p", "hint", t.large));
+}
+
+async function refreshShares() {
+  try {
+    const r = await fetch("/api/sessions");
+    if (r.status === 401) return;
+    const data = await r.json();
+    const active = document.getElementById("shares");
+    if (active && !active.closest("[hidden]")) paintShares(data.sessions || []);
+  } catch (e) {}
+}
+
+function uploadList(fileList) {
+  const files = Array.from(fileList || []);
+  (async () => {
+    for (const file of files) await uploadOne(file);
+  })();
+}
+
+function uploadOne(file) {
+  return new Promise((resolve) => {
+    const box = document.getElementById("uploads");
+    const row = fileRow({ id: "", name: file.name, bytes: file.size, sent: 0 }, null);
+    box.prepend(row);
+    const fill = row.querySelector(".bar > span");
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/upload/raw");
+    xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && fill) fill.style.width = (100 * e.loaded / e.total) + "%";
+    };
+    xhr.onload = () => {
+      if (fill) fill.style.width = "100%";
+      const meta = row.querySelector(".meta");
+      if (meta) meta.textContent = xhr.status >= 200 && xhr.status < 300 ? t.sent : t.failed;
+      resolve();
+    };
+    xhr.onerror = () => {
+      const meta = row.querySelector(".meta");
+      if (meta) meta.textContent = t.failed;
+      resolve();
+    };
+    xhr.send(file);
+  });
+}
+
+langs();
+if (BOOT.mode === "pair") renderPair();
+else if (BOOT.mode === "session") renderSession(BOOT.session || { files: [] });
+else renderApp();
+</script>
+</body>
+</html>
