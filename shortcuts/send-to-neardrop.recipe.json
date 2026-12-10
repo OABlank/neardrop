@@ -1,0 +1,34 @@
+{
+  "name": "Отправить в NearDrop",
+  "english_name": "Send to NearDrop",
+  "share_sheet": true,
+  "accepts": ["images", "movies", "files", "pdfs"],
+  "placeholders": {
+    "BASE": "http://192.168.1.10:47921",
+    "TOKEN": "paste-the-token-from-the-NearDrop-window"
+  },
+  "endpoint": "POST {BASE}/api/upload/raw",
+  "headers": {
+    "X-NearDrop-Token": "{TOKEN}",
+    "X-Filename": "{Repeat Item → Name, percent-encoded by Shortcuts}"
+  },
+  "body": "the repeated share-sheet file, raw",
+  "icloud": "After the shortcut works, tap Share → Copy iCloud Link. Apple signs that link with your Apple ID. This repository cannot create the link.",
+  "actions": [
+    {"action": "Text", "output": "BASE", "text": "{BASE}"},
+    {"action": "Text", "output": "TOKEN", "text": "{TOKEN}"},
+    {"action": "Repeat with Each", "input": "Shortcut Input"},
+    {
+      "action": "Get Contents of URL",
+      "url": "{BASE}/api/upload/raw",
+      "method": "POST",
+      "headers": {
+        "X-NearDrop-Token": "{TOKEN}",
+        "X-Filename": "{Repeat Item.Name}"
+      },
+      "request_body": "File",
+      "file": "{Repeat Item}"
+    },
+    {"action": "Show Notification", "title": "NearDrop", "body": "Отправлено на компьютер"}
+  ]
+}
