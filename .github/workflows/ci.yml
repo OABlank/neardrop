@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: Test on Linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: System packages for the desktop window
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libx11-dev
+      - run: cargo test --locked --all-targets
+
+  windows:
+    name: Windows x64 exe and installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - name: Test
+        run: cargo test --locked --all-targets
+      - name: Release exe
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/neardrop.exe dist/
+          Copy-Item README.md, LICENSE dist/
+          Copy-Item -Recurse shortcuts dist/shortcuts
+          Compress-Archive -Path dist/* -DestinationPath neardrop-windows-x64.zip
+      - name: Installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging/neardrop.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neardrop-windows-x64
+          path: |
+            neardrop-windows-x64.zip
+            packaging/output/NearDrop-Setup.exe

@@ -1,0 +1,72 @@
+[package]
+name = "neardrop"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "AirDrop-style file exchange between Windows File Explorer and an iPhone over the local network"
+readme = "README.md"
+rust-version = "1.80"
+build = "build.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "net", "sync", "time", "signal"] }
+axum = { version = "0.8", features = ["multipart", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+getrandom = "0.2"
+hex = "0.4"
+base64 = "0.22"
+subtle = "2"
+qrcode = { version = "0.14", default-features = false }
+mdns-sd = "0.22"
+local-ip-address = "0.6"
+hostname = "0.4"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+clap = { version = "4", features = ["derive"] }
+crc32fast = "1"
+mime_guess = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+parking_lot = "0.12"
+dirs = "5"
+urlencoding = "2"
+fd-lock = "4"
+tokio-util = { version = "0.7", features = ["io"] }
+bytes = "1"
+http = "1"
+http-body = "1"
+http-body-util = "0.1"
+
+[target.'cfg(not(target_os = "windows"))'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow"] }
+winreg = "0.55"
+tray-icon = "0.21"
+windows = { version = "0.61", features = [
+    "Data_Xml_Dom",
+    "UI_Notifications",
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
+tempfile = "3"
+urlencoding = "2"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[build-dependencies]
+winres = "0.1"
